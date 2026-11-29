@@ -80,7 +80,6 @@ HalpParseMadtForLocalApicAddress(
     ULONG Offset;
     ULONG Address;
     ULONGLONG OverrideAddress;
-    BOOLEAN OverrideFound;
 
     if (MadtTable == NULL || LocalApicAddress == NULL) {
         return FALSE;
@@ -110,7 +109,6 @@ HalpParseMadtForLocalApicAddress(
     }
 
     Address = HalpAcpiReadUlong(Table + 36);
-    OverrideFound = FALSE;
 
     Offset = HALP_ACPI_MADT_HEADER_SIZE;
     while (Offset < TableLength) {
@@ -140,13 +138,10 @@ HalpParseMadtForLocalApicAddress(
             }
 
             Address = (ULONG)OverrideAddress;
-            OverrideFound = TRUE;
         }
 
         Offset += EntryLength;
     }
-
-    UNREFERENCED_PARAMETER(OverrideFound);
 
     /* The Local APIC is memory-mapped and its base must be page-aligned. */
     if (Address == 0 || (Address & 0xFFF) != 0) {
