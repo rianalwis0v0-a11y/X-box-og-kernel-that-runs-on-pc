@@ -151,3 +151,260 @@ HalpParseMadtForLocalApicAddress(
     *LocalApicAddress = Address;
     return TRUE;
 }
+
+
+#define HALP_ACPI_RSDP_SCAN_BASE       0x000E0000
+#define HALP_ACPI_RSDP_SCAN_LENGTH     0x00020000
+#define HALP_ACPI_RSDP_V1_LENGTH       20
+#define HALP_ACPI_RSDP_V2_MIN_LENGTH   36
+#define HALP_ACPI_SDT_HEADER_LENGTH   36
+#define HALP_ACPI_MAX_TABLE_LENGTH    0x00100000
+
+static BOOLEAN
+HalpAcpiSignatureEquals(
+    IN const UCHAR *Bytes,
+    IN const CHAR *Signature,
+    IN ULONG Length
+    )
+{
+    ULONG Index;
+
+    for (Index = 0; Index < Length; Index++) {
+        if (Bytes[Index] != (UCHAR)Signature[Index]) {
+            return FALSE;
+        }
+    }
+
+    return TRUE;
+}
+
+/*
+ * Locate the MADT through the firmware RSDP and its XSDT/RSDT.
+ *
+ * The returned MADT remains mapped with MmMapIoSpace; the caller owns
+ * that mapping and must eventually release it with MmUnmapIoSpace.
+ * This routine only discovers the table. It does not enable the APIC.
+ */
+PVOID
+HalpFindMadt(
+    VOID
+    )
+{
+    PHYSICAL_ADDRESS PhysicalAddress;
+    PUCHAR BiosWindow;
+    PUCHAR Rsdp;
+    PUCHAR RootTable;
+    PUCHAR RootHeader;
+    PUCHAR CandidateHeader;
+    PUCHAR CandidateTable;
+    PVOID Madt;
+    ULONG Offset;
+    ULONG RsdpLength;
+    ULONG RootLength;
+    ULONG EntrySize;
+    ULONG EntryOffset;
+    ULONG CandidateLength;
+    ULONG RootAddress32;
+    ULONGLONG RootAddress64;
+    ULONGLONG CandidateAddress;
+    BOOLEAN UseXsdt;
+    BOOLEAN FoundRsdp;
+
+    PhysicalAddress.QuadPart = HALP_ACPI_RSDP_SCAN_BASE;
+    BiosWindow = (PUCHAR)MmMapIoSpace(
+        PhysicalAddress,
+        HALP_ACPI_RSDP_SCAN_LENGTH,
+        MmCached
+        );
+
+    if (BiosWindow == NULL) {
+        return NULL;
+    }
+
+    Rsdp = NULL;
+    FoundRsdp = FALSE;
+
+    /* The BIOS ACPI search window is scanned on 16-byte boundaries. */
+    for (Offset = 0;
+         Offset <= HALP_ACPI_RSDP_SCAN_LENGTH - HALP_ACPI_RSDP_V1_LENGTH;
+         Offset += 16) {
+
+        PUCHAR Probe;
+
+        Probe = BiosWindow + Offset;
+        if (!HalpAcpiSignatureEquals(
+                Probe,
+                "RSD PTR ",
+                8)) {
+            continue;
+        }
+
+        if (!HalpAcpiChecksumValid(
+                Probe,
+                HALP_ACPI_RSDP_V1_LENGTH)) {
+            continue;
+        }
+
+        Rsdp = Probe;
+        FoundRsdp = TRUE;
+        break;
+    }
+
+    if (!FoundRsdp) {
+        MmUnmapIoSpace(BiosWindow, HALP_ACPI_RSDP_SCAN_LENGTH);
+        return NULL;
+    }
+
+    RootAddress32 = HalpAcpiReadUlong(Rsdp + 16);
+    RootAddress64 = 0;
+    UseXsdt = FALSE;
+
+    if (Rsdp[15] >= 2) {
+        RsdpLength = HalpAcpiReadUlong(Rsdp + 20);
+
+        if (RsdpLength >= HALP_ACPI_RSDP_V2_MIN_LENGTH &&
+            RsdpLength <= 4096 &&
+            Offset + RsdpLength <= HALP_ACPI_RSDP_SCAN_LENGTH &&
+            HalpAcpiChecksumValid(Rsdp, RsdpLength)) {
+
+            RootAddress64 = HalpAcpiReadUlonglong(Rsdp + 24);
+            if (RootAddress64 != 0 &&
+                (RootAddress64 >> 32) == 0) {
+                UseXsdt = TRUE;
+            }
+        }
+    }
+
+    MmUnmapIoSpace(BiosWindow, HALP_ACPI_RSDP_SCAN_LENGTH);
+
+    if (UseXsdt) {
+        CandidateAddress = RootAddress64;
+        EntrySize = 8;
+    } else {
+        CandidateAddress = (ULONGLONG)RootAddress32;
+        EntrySize = 4;
+    }
+
+    if (CandidateAddress == 0) {
+        return NULL;
+    }
+
+    /*
+     * Map the root table header first so its length can be bounded before
+     * mapping the complete table.
+     */
+    PhysicalAddress.QuadPart = CandidateAddress;
+    RootHeader = (PUCHAR)MmMapIoSpace(
+        PhysicalAddress,
+        HALP_ACPI_SDT_HEADER_LENGTH,
+        MmCached
+        );
+
+    if (RootHeader == NULL) {
+        return NULL;
+    }
+
+    if ((UseXsdt &&
+         !HalpAcpiSignatureEquals(RootHeader, "XSDT", 4)) ||
+        (!UseXsdt &&
+         !HalpAcpiSignatureEquals(RootHeader, "RSDT", 4))) {
+        MmUnmapIoSpace(RootHeader, HALP_ACPI_SDT_HEADER_LENGTH);
+        return NULL;
+    }
+
+    RootLength = HalpAcpiReadUlong(RootHeader + 4);
+    MmUnmapIoSpace(RootHeader, HALP_ACPI_SDT_HEADER_LENGTH);
+
+    if (RootLength < HALP_ACPI_SDT_HEADER_LENGTH ||
+        RootLength > HALP_ACPI_MAX_TABLE_LENGTH ||
+        ((RootLength - HALP_ACPI_SDT_HEADER_LENGTH) % EntrySize) != 0) {
+        return NULL;
+    }
+
+    PhysicalAddress.QuadPart = CandidateAddress;
+    RootTable = (PUCHAR)MmMapIoSpace(
+        PhysicalAddress,
+        RootLength,
+        MmCached
+        );
+
+    if (RootTable == NULL) {
+        return NULL;
+    }
+
+    if (!HalpAcpiChecksumValid(RootTable, RootLength)) {
+        MmUnmapIoSpace(RootTable, RootLength);
+        return NULL;
+    }
+
+    Madt = NULL;
+    for (EntryOffset = HALP_ACPI_SDT_HEADER_LENGTH;
+         EntryOffset < RootLength;
+         EntryOffset += EntrySize) {
+
+        if (EntrySize == 8) {
+            CandidateAddress =
+                HalpAcpiReadUlonglong(RootTable + EntryOffset);
+        } else {
+            CandidateAddress =
+                (ULONGLONG)HalpAcpiReadUlong(RootTable + EntryOffset);
+        }
+
+        /* This 32-bit HAL cannot map ACPI tables above 4 GB. */
+        if (CandidateAddress == 0 ||
+            (CandidateAddress >> 32) != 0) {
+            continue;
+        }
+
+        PhysicalAddress.QuadPart = CandidateAddress;
+        CandidateHeader = (PUCHAR)MmMapIoSpace(
+            PhysicalAddress,
+            HALP_ACPI_SDT_HEADER_LENGTH,
+            MmCached
+            );
+
+        if (CandidateHeader == NULL) {
+            continue;
+        }
+
+        if (!HalpAcpiSignatureEquals(CandidateHeader, "APIC", 4)) {
+            MmUnmapIoSpace(
+                CandidateHeader,
+                HALP_ACPI_SDT_HEADER_LENGTH
+                );
+            continue;
+        }
+
+        CandidateLength = HalpAcpiReadUlong(CandidateHeader + 4);
+        MmUnmapIoSpace(
+            CandidateHeader,
+            HALP_ACPI_SDT_HEADER_LENGTH
+            );
+
+        if (CandidateLength < HALP_ACPI_SDT_HEADER_LENGTH ||
+            CandidateLength > HALP_ACPI_MAX_TABLE_LENGTH) {
+            continue;
+        }
+
+        PhysicalAddress.QuadPart = CandidateAddress;
+        CandidateTable = (PUCHAR)MmMapIoSpace(
+            PhysicalAddress,
+            CandidateLength,
+            MmCached
+            );
+
+        if (CandidateTable == NULL) {
+            continue;
+        }
+
+        if (HalpAcpiChecksumValid(CandidateTable, CandidateLength)) {
+            Madt = CandidateTable;
+            break;
+        }
+
+        MmUnmapIoSpace(CandidateTable, CandidateLength);
+    }
+
+    MmUnmapIoSpace(RootTable, RootLength);
+    return Madt;
+}
