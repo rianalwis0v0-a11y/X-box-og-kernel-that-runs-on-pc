@@ -49,3 +49,18 @@ Reference directories:
 ## Current status
 
 This is an analysis/porting plan only. No HAL implementation has been replaced or claimed to boot on PC by this document.
+
+## Source audit (2026-11-29)
+
+This audit is based on the Xbox HAL source in the `work/pc-hal-port-matrix` branch, not on the standalone PC harness:
+
+- `xxhal.c`: `PC_COMPAT_NATIVE` initializes legacy PIC, RTC, PIT clock, and disables profile interrupt; phase 1 installs the clock ISR on the legacy vector and enables it.
+- `ixirql.asm`: interrupt/IRQL dispatch and masks are still PIC-specific. APIC vector dispatch and APIC EOI are not integrated into these routines.
+- `pcisetup.c`: the native-PC branch intentionally returns without replaying Xbox chipset/device configuration. This avoids writing Xbox fixed BDFs/register values to arbitrary PC devices, but is not PC PCI enumeration.
+- `halp.h`: the audited declarations do not expose an integrated PC ACPI/MADT/APIC initialization interface.
+
+Therefore native-PC mode is currently a legacy-PIC-only bring-up path, not a complete PC HAL. APIC mode must remain disabled until an independent, validated ACPI/MADT discovery path, MMIO mapping, vector/IRQL policy, dispatch, and EOI are implemented and tested in the Xbox kernel itself. The separate harness is not proof of Xbox-kernel boot.
+
+## Reuse and provenance
+
+OpenNT is being used as an architectural reference. Direct reuse of files with Microsoft copyright headers is not assumed to be covered by maintainer permission unless the maintainer can establish authority for those rights. This port should use independently written implementations or code with clear compatible licensing and retain applicable notices.
