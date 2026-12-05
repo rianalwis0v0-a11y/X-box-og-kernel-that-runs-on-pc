@@ -59,6 +59,20 @@ Return Value:
         KeBugCheck(0x50434841); /* PC HAL handshake failed */
     }
 #elif defined(PC_COMPAT_NATIVE)
+    ULONG LocalApicAddress;
+
+    /*
+     * Discover the firmware-provided Local APIC address for the next stage
+     * of PC interrupt-controller integration. Keep the legacy PIC active
+     * until LAPIC/IOAPIC mapping, routing, dispatch and EOI are implemented.
+     */
+    if (HalpDiscoverPcLocalApicAddress(&LocalApicAddress)) {
+        HalDbgPrint(("HAL: ACPI MADT Local APIC at physical %08lx\\n",
+                     LocalApicAddress));
+    } else {
+        HalDbgPrint(("HAL: no usable ACPI MADT Local APIC address\\n"));
+    }
+
     /*
      * Native legacy-PC path: keep the Xbox NT HAL's x86 hardware routines,
      * but do not touch Xbox LPC/MCPX registers or force-disable the PC APIC.
