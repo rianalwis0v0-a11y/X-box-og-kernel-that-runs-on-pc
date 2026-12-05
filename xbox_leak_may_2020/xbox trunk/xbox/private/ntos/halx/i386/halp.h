@@ -87,6 +87,11 @@ HalpParseMadtForLocalApicAddress(
     OUT PULONG LocalApicAddress
     );
 
+BOOLEAN
+HalpDiscoverPcLocalApicAddress(
+    OUT PULONG LocalApicAddress
+    );
+
 VOID
 HalpProfileInterrupt(
     VOID
