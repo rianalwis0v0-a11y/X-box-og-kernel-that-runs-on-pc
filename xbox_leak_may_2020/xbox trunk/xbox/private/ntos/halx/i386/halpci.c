@@ -26,7 +26,9 @@ Abstract:
 #define HALP_PCI_CLASS_REV     0x08
 #define HALP_PCI_HEADER_TYPE   0x0C
 #define HALP_PCI_BAR0          0x10
-#define HALP_PCI_BAR_COUNT     6
+#define HALP_PCI_TYPE0_BAR_COUNT 6
+#define HALP_PCI_TYPE1_BAR_COUNT 2
+#define HALP_PCI_TYPE2_BAR_COUNT 1
 
 static
 BOOLEAN
@@ -67,6 +69,7 @@ HalpEnumeratePcPciDevices(
     ULONG Bar;
     ULONG DeviceCount;
     ULONG BarIndex;
+    ULONG BarCount;
     USHORT VendorId;
     USHORT DeviceId;
     UCHAR HeaderType;
@@ -145,20 +148,33 @@ HalpEnumeratePcPciDevices(
                              (UCHAR)ClassRevision, HeaderType & 0x7F));
 
                 /*
-                 * Type-0 headers have six BARs. Read current firmware
-                 * assignments only; never probe by writing all ones.
+                 * BAR count depends on the PCI header layout:
+                 * type 0 (endpoint) = 6, type 1 (PCI bridge) = 2,
+                 * type 2 (CardBus bridge) = 1. Read only the firmware's
+                 * current assignments; never probe by writing all ones.
                  */
-                if ((HeaderType & 0x7F) == 0) {
-                    for (BarIndex = 0;
-                         BarIndex < HALP_PCI_BAR_COUNT;
-                         BarIndex++) {
-                        if (HalpReadPcPciDword(
-                                BusNumber, DeviceNumber, FunctionNumber,
-                                HALP_PCI_BAR0 + (BarIndex * sizeof(ULONG)),
-                                &Bar) && Bar != 0) {
-                            HalDbgPrint(("HAL PCI:   BAR%1lx=%08lx\n",
-                                         BarIndex, Bar));
-                        }
+                switch (HeaderType & 0x7F) {
+                case 0:
+                    BarCount = HALP_PCI_TYPE0_BAR_COUNT;
+                    break;
+                case 1:
+                    BarCount = HALP_PCI_TYPE1_BAR_COUNT;
+                    break;
+                case 2:
+                    BarCount = HALP_PCI_TYPE2_BAR_COUNT;
+                    break;
+                default:
+                    BarCount = 0;
+                    break;
+                }
+
+                for (BarIndex = 0; BarIndex < BarCount; BarIndex++) {
+                    if (HalpReadPcPciDword(
+                            BusNumber, DeviceNumber, FunctionNumber,
+                            HALP_PCI_BAR0 + (BarIndex * sizeof(ULONG)),
+                            &Bar) && Bar != 0) {
+                        HalDbgPrint(("HAL PCI:   BAR%1lx=%08lx\n",
+                                     BarIndex, Bar));
                     }
                 }
 
