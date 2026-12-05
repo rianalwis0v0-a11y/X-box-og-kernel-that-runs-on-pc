@@ -49,8 +49,8 @@ C_DEFINES=$(C_DEFINES) -DPC_COMPAT_NATIVE
 
 SOURCES=
 
-i386_SOURCES=i386\\halacpi.c    \\
-             i386\\ixclock.asm  \
+i386_SOURCES=i386\halacpi.c    \
+             i386\ixclock.asm  \
              i386\ixcmos.asm   \
              i386\ixirql.asm   \
              i386\ixnmi.c      \
