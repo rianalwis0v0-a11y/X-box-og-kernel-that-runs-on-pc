@@ -75,6 +75,18 @@ HalpSetupPCIDevices(
     VOID
     );
 
+PVOID
+HalpFindMadt(
+    VOID
+    );
+
+BOOLEAN
+HalpParseMadtForLocalApicAddress(
+    IN PVOID MadtTable,
+    IN ULONG AvailableLength,
+    OUT PULONG LocalApicAddress
+    );
+
 VOID
 HalpProfileInterrupt(
     VOID
