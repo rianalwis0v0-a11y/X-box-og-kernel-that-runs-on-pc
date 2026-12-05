@@ -18,6 +18,7 @@ Abstract:
 #define HALP_ACPI_MADT_HEADER_SIZE       44
 #define HALP_ACPI_MADT_TYPE_LAPIC_ADDR   5
 #define HALP_ACPI_MADT_LAPIC_ADDR_SIZE   12
+#define HALP_ACPI_MAX_TABLE_LENGTH       0x00100000
 
 static ULONG
 HalpAcpiReadUlong(
@@ -199,7 +200,6 @@ HalpDiscoverPcLocalApicAddress(
 #define HALP_ACPI_RSDP_V1_LENGTH       20
 #define HALP_ACPI_RSDP_V2_MIN_LENGTH   36
 #define HALP_ACPI_SDT_HEADER_LENGTH   36
-#define HALP_ACPI_MAX_TABLE_LENGTH    0x00100000
 
 static BOOLEAN
 HalpAcpiSignatureEquals(
