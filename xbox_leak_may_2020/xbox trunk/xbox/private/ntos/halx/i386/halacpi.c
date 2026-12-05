@@ -153,6 +153,47 @@ HalpParseMadtForLocalApicAddress(
 }
 
 
+/*
+ * Discover and validate the firmware's MADT during native-PC HAL startup.
+ * The MADT mapping returned by HalpFindMadt is released here after extracting
+ * the Local APIC physical base. Interrupt routing is deliberately unchanged.
+ */
+BOOLEAN
+HalpDiscoverPcLocalApicAddress(
+    OUT PULONG LocalApicAddress
+    )
+{
+    PUCHAR Madt;
+    ULONG MadtLength;
+    BOOLEAN Valid;
+
+    if (LocalApicAddress == NULL) {
+        return FALSE;
+    }
+
+    *LocalApicAddress = 0;
+    Madt = (PUCHAR)HalpFindMadt();
+    if (Madt == NULL) {
+        return FALSE;
+    }
+
+    MadtLength = HalpAcpiReadUlong(Madt + 4);
+    if (MadtLength < HALP_ACPI_MADT_HEADER_SIZE ||
+        MadtLength > HALP_ACPI_MAX_TABLE_LENGTH) {
+        MmUnmapIoSpace(Madt, MadtLength);
+        return FALSE;
+    }
+
+    Valid = HalpParseMadtForLocalApicAddress(
+        Madt,
+        MadtLength,
+        LocalApicAddress
+        );
+
+    MmUnmapIoSpace(Madt, MadtLength);
+    return Valid;
+}
+
 #define HALP_ACPI_RSDP_SCAN_BASE       0x000E0000
 #define HALP_ACPI_RSDP_SCAN_LENGTH     0x00020000
 #define HALP_ACPI_RSDP_V1_LENGTH       20
