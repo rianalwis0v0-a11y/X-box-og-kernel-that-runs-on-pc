@@ -75,6 +75,11 @@ HalpSetupPCIDevices(
     VOID
     );
 
+ULONG
+HalpEnumeratePcPciDevices(
+    VOID
+    );
+
 PVOID
 HalpFindMadt(
     VOID
