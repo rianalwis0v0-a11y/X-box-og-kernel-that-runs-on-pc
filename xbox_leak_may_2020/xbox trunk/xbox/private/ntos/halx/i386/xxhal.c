@@ -67,10 +67,10 @@ Return Value:
      * until LAPIC/IOAPIC mapping, routing, dispatch and EOI are implemented.
      */
     if (HalpDiscoverPcLocalApicAddress(&LocalApicAddress)) {
-        HalDbgPrint(("HAL: ACPI MADT Local APIC at physical %08lx\\n",
+        HalDbgPrint(("HAL: ACPI MADT Local APIC at physical %08lx\n",
                      LocalApicAddress));
     } else {
-        HalDbgPrint(("HAL: no usable ACPI MADT Local APIC address\\n"));
+        HalDbgPrint(("HAL: no usable ACPI MADT Local APIC address\n"));
     }
 
     /*
