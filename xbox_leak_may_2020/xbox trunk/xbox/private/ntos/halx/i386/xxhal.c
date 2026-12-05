@@ -74,6 +74,12 @@ Return Value:
     }
 
     /*
+     * Enumerate firmware-configured PCI devices using read-only mechanism #1
+     * accesses. This does not assign BARs or enable device command bits.
+     */
+    HalpEnumeratePcPciDevices();
+
+    /*
      * Native legacy-PC path: keep the Xbox NT HAL's x86 hardware routines,
      * but do not touch Xbox LPC/MCPX registers or force-disable the PC APIC.
      * HalpInitializePICs uses the existing 0x30/0x38 NT vector convention;
