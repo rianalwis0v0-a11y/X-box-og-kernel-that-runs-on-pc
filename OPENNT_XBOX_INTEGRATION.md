@@ -1,37 +1,46 @@
 # OpenNT + Original Xbox Kernel Integration
 
-This branch pins OpenNT beside the original Xbox kernel source so the two codebases can be compared and integrated deliberately.
+This branch pins OpenNT beside the original Xbox kernel source so the hardware layer can be ported from OpenNT's standard x86 HAL while retaining the Xbox kernel/ABI.
 
 ## Pinned source trees
 
 - OpenNT: `external/OpenNT`, upstream `Paolo-Maffei/OpenNT`, commit `5c5b979ec08c17d3ca2eb70e8aad62d26515d01c`.
-- Original Xbox source: `xbox_leak_may_2020/xbox trunk/xbox/private/ntos`, retained in this repository at the parent baseline.
+- Original Xbox source: `xbox_leak_may_2020/xbox trunk/xbox/private/ntos`.
 
-## Integration rule
+## Requested architecture
 
-This is **not** a direct source concatenation. Both trees implement overlapping NT executive subsystems (executive, object manager, memory manager, scheduler/process manager, and I/O manager). Linking both implementations wholesale would create duplicate symbols and incompatible internal structures/boot assumptions.
+- Keep the original Xbox kernel executive and Xbox kernel exports as the target backend.
+- Replace Xbox-only hardware initialization and hardware access with a PC HAL derived from OpenNT `base/hals/halx86`.
+- The resulting target is one 32-bit IA-32 kernel image, not a separate host harness plus Xbox payload.
+- The PC loader must enter the real kernel image through a validated PE32 entry/handoff. Do not fake Xbox ROM/MCPX keys or report the archived Multiboot harness as the Xbox kernel.
 
-The intended result is one 32-bit IA-32 kernel image with:
-1. One selected executive implementation and one set of kernel object/dispatcher/memory-manager internals.
-2. The original Xbox kernel ABI and Xbox-specific exports retained where compatible.
-3. A PC HAL implementation behind the selected kernel's HAL contract (ACPI, PCI, interrupt controller, timer, DMA and platform memory map).
-4. A PC boot path that enters the real kernel image using its documented entry contract. Xbox ROM/MCPX boot assumptions and cryptographic boot keys must not be faked.
+## HAL source audit (verified)
 
-## Verified blockers before a real link
+OpenNT has a genuine x86 HAL under `base/hals/halx86`, including PIC/IRQ, clock, CMOS, PCI, processor and low-level assembly sources. The Xbox HAL is under `xbox trunk/xbox/private/ntos/halx/i386`.
+
+These are related NT x86 HALs, but **not a safe drop-in replacement yet**:
+
+- OpenNT's private HAL header includes `nthal.h`, OpenNT `hal.h` and `hali.h`; Xbox `halp.h` includes Xbox `ntos.h`, `hal.h`, `pci.h` and `smcdef.h`.
+- OpenNT's 8259 definitions use `HIGHEST_LEVEL_FOR_8259 = 27`; the Xbox copy uses 26 and additionally defines SMBus/SCI vectors. Interrupt-level/vector assumptions must be reconciled with the Xbox kernel's dispatcher and IDT before using OpenNT interrupt assembly.
+- OpenNT `hal.src` exports the NT HAL ABI (including IRQL, interrupt, port I/O and DMA routines). The Xbox kernel has its own internal HAL declarations and initialization phases (`HalInitSystemPhase0/Phase1`), so exports and calling conventions must be mapped explicitly.
+- OpenNT's x86 HAL build is a legacy Microsoft `SOURCES`/DDK HAL target. The Xbox `halx` component is a library target built with Xbox-specific headers and libraries. A source-list substitution alone cannot produce a valid linked kernel.
+- Xbox `xxhal.c` still contains the native Xbox initialization path: MCPX/southbridge PCI setup, SMC/SMBus/SCI handling and Xbox hardware-monitor writes. Those paths must not run on a PC.
+
+## Required HAL replacement work
+
+1. Freeze the Xbox kernel's actual HAL ABI: enumerate every imported HAL symbol, prototype, structure layout, IRQL value, interrupt vector and initialization phase.
+2. Port/adapt OpenNT x86 implementations to that ABI. Do not copy OpenNT's `halp.h` or interrupt assembly blindly.
+3. Implement PC platform discovery and routing (ACPI MADT, LAPIC/IOAPIC with PIC fallback), PCI config access, PIT/HPET timer selection, CMOS/RTC, physical-memory map and DMA mapping.
+4. Remove Xbox-only MCPX, SMC, SMBus, SCI, LPC and board-specific calls from the PC build. Fail explicitly for unsupported Xbox-only services rather than returning fake success.
+5. Link the Xbox kernel executive against this PC HAL, produce `xboxkrnl.exe`, inspect it as PE32/i386, and boot that exact image in QEMU with serial/debug evidence.
+
+## Other verified blockers
 
 - Xbox `ntos/init/sources.inc` declares `TARGETTYPE=LIBRARY` and builds `init.lib`; it is not the final kernel link target.
 - Its link inputs include many Xbox-only libraries and legacy Microsoft build-environment variables/tooling.
-- OpenNT's `base/ntos` has its own NT executive source tree and its own HAL family under `base/hals`; it is not a drop-in frontend library.
+- OpenNT's `base/ntos` is a complete NT executive tree, not a frontend library. Do not link its duplicate executive subsystems into the Xbox executive.
 - The archived PC harness is deliberately not used as the kernel image.
-
-## Required next engineering steps
-
-1. Diff the Xbox and OpenNT public/internal kernel headers and select a single owner for each overlapping subsystem.
-2. Establish the exact Xbox PE32 image layout, entry point, relocations, exports and boot handoff from matching build metadata.
-3. Build the selected kernel objects with a reproducible IA-32 toolchain and resolve all non-platform dependencies explicitly.
-4. Implement the PC HAL against the selected kernel's actual HAL ABI; do not silently stub Xbox-required services.
-5. Produce `xboxkrnl.exe`, inspect it as PE32/i386, then boot it under QEMU with serial/debug output and report the actual result.
 
 ## Status
 
-OpenNT is pinned as a Git submodule on this integration branch. No merged kernel executable has been produced or boot-tested yet. A successful QEMU test must execute the linked kernel entry point, not the archived Multiboot harness.
+OpenNT is pinned as a Git submodule on this integration branch. The HAL audit above is source-level only. No OpenNT HAL has yet been ported/linked, no `xboxkrnl.exe` has been produced, and no combined kernel has been boot-tested.
