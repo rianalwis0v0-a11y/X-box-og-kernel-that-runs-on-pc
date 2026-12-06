@@ -20,6 +20,12 @@ This branch pins OpenNT beside the original Xbox kernel source so the hardware l
 
 This shim establishes which declarations/layouts the port must target; it also selects `PC_COMPAT_NATIVE`, the existing native-PC branch in Xbox `xxhal.c`, and rejects simultaneous `PC_COMPAT_GUEST`. Force-include it in imported OpenNT HAL translation units and place the Xbox include directories first. It does **not** make OpenNT code automatically ABI-compatible. Do not include OpenNT's private `halp.h` after the shim. OpenNT HAL source files still require per-file adaptation where they reference OpenNT-only structures, fields, routines, or initialization contracts.
 
+## PC-native HAL port profile (added)
+
+Added `xbox trunk/xbox/private/ntos/halx/sources.pc` as a dedicated 32-bit PC-native HAL source profile. It defines `PC_COMPAT_NATIVE` and deliberately excludes the Xbox MCPX/SMC/SMBus/SCI/SuperIO modules (`smbussci.c`, `sciinta.asm`, `smbinta.asm`, `superio.asm`, `mcupdate.asm`). It retains the Xbox HAL's NT ABI while using the existing x86 PIC, CMOS/RTC, PIT clock, interrupt, PCI mechanism #1 and generic I/O routines. The existing `xxhal.c` and `pcisetup.c` already have `PC_COMPAT_NATIVE` branches that avoid Xbox LPC/MCPX initialization and fixed Xbox PCI assignments.
+
+This is a first usable legacy-PC HAL profile for QEMU machines exposing 8259 PIC + PIT/RTC. It is **not** a full modern-PC HAL: LAPIC/IOAPIC routing, ACPI MADT integration, HPET, AP startup and DMA/IOMMU support remain outstanding. OpenNT HAL code has not been wholesale copied; its x86 behavior is the reference for subsequent per-routine ports.
+
 ## HAL source audit (verified)
 
 OpenNT has a genuine x86 HAL under `base/hals/halx86`, including PIC/IRQ, clock, CMOS, PCI, processor and low-level assembly sources. The Xbox HAL is under `xbox trunk/xbox/private/ntos/halx/i386`.
@@ -49,4 +55,4 @@ These are related NT x86 HALs, but **not a safe drop-in replacement yet**:
 
 ## Status
 
-OpenNT is pinned as a Git submodule on this integration branch. The Xbox-header shim now selects the Xbox declarations and the existing native-PC HAL initialization branch. This is a compatibility boundary, not a completed port: no imported OpenNT HAL translation unit has yet been compiled against it, no `xboxkrnl.exe` has been produced, and no combined kernel has been boot-tested.
+OpenNT is pinned as a Git submodule on this integration branch. The Xbox-header shim selects Xbox declarations; `sources.pc` defines a reduced native-PC HAL build profile that excludes Xbox-only board services and reuses the Xbox HAL's standard x86 routines. This profile has not yet been compiled. It supports only the legacy PIC/PIT/RTC path; ACPI/APIC support is not complete. No `xboxkrnl.exe` has been produced and no combined kernel has been boot-tested.
