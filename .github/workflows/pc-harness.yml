@@ -3,11 +3,11 @@ name: PC boot harness
 on:
   push:
     paths:
-      - "xbox_leak_may_2020/pc_port/**"
+      - "archive/pc_boot_harness/**"
       - ".github/workflows/pc-harness.yml"
   pull_request:
     paths:
-      - "xbox_leak_may_2020/pc_port/**"
+      - "archive/pc_boot_harness/**"
       - ".github/workflows/pc-harness.yml"
   workflow_dispatch:
 
@@ -18,96 +18,96 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            xbox_leak_may_2020/pc_port
+            archive/pc_boot_harness
             xbox_leak_may_2020/xbox trunk/xbox/private/ntos/halx
           sparse-checkout-cone-mode: true
       - name: Test PE32 image inspector
-        run: python3 -m unittest discover -s xbox_leak_may_2020/pc_port -p 'test_*.py' -v
+        run: python3 -m unittest discover -s archive/pc_boot_harness -p 'test_*.py' -v
       - name: Test PCI BAR decoder
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/pc_pci.c xbox_leak_may_2020/pc_port/test_pc_pci.c -o /tmp/pc-pci-tests && /tmp/pc-pci-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/pc_pci.c archive/pc_boot_harness/test_pc_pci.c -o /tmp/pc-pci-tests && /tmp/pc-pci-tests
       - name: Compile PCI BAR decoder for 32-bit freestanding target
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_pci.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_pci.c
       - name: Test Intel integrated GPU discovery and generation classification
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/pc_pci.c xbox_leak_may_2020/pc_port/pc_intel_gpu.c xbox_leak_may_2020/pc_port/test_pc_intel_gpu.c -o /tmp/pc-intel-gpu-tests && /tmp/pc-intel-gpu-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/pc_pci.c archive/pc_boot_harness/pc_intel_gpu.c archive/pc_boot_harness/test_pc_intel_gpu.c -o /tmp/pc-intel-gpu-tests && /tmp/pc-intel-gpu-tests
       - name: Compile Intel GPU discovery for 32-bit freestanding target
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_intel_gpu.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_intel_gpu.c
       - name: Test Intel Gen9 MMIO access boundary
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/pc_pci.c xbox_leak_may_2020/pc_port/pc_intel_gpu.c xbox_leak_may_2020/pc_port/pc_intel_gen9.c xbox_leak_may_2020/pc_port/test_pc_intel_gen9.c -o /tmp/pc-intel-gen9-tests && /tmp/pc-intel-gen9-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/pc_pci.c archive/pc_boot_harness/pc_intel_gpu.c archive/pc_boot_harness/pc_intel_gen9.c archive/pc_boot_harness/test_pc_intel_gen9.c -o /tmp/pc-intel-gen9-tests && /tmp/pc-intel-gen9-tests
       - name: Compile Intel Gen9 backend for 32-bit freestanding target
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_intel_gen9.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_intel_gen9.c
       - name: Test built-in Intel Gen9 driver discovery and load state
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/pc_hal_contract.c xbox_leak_may_2020/pc_port/i915_winhal_compat.c xbox_leak_may_2020/pc_port/pc_pci.c xbox_leak_may_2020/pc_port/pc_intel_gpu.c xbox_leak_may_2020/pc_port/pc_intel_gen9.c xbox_leak_may_2020/pc_port/pc_intel_driver.c xbox_leak_may_2020/pc_port/test_pc_intel_driver.c -o /tmp/pc-intel-driver-tests && /tmp/pc-intel-driver-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/pc_hal_contract.c archive/pc_boot_harness/i915_winhal_compat.c archive/pc_boot_harness/pc_pci.c archive/pc_boot_harness/pc_intel_gpu.c archive/pc_boot_harness/pc_intel_gen9.c archive/pc_boot_harness/pc_intel_driver.c archive/pc_boot_harness/test_pc_intel_driver.c -o /tmp/pc-intel-driver-tests && /tmp/pc-intel-driver-tests
       - name: Compile built-in Intel driver for freestanding x86
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_intel_driver.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_intel_driver.c
       - name: Test ACPI RSDP and MADT parser
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/pc_acpi.c xbox_leak_may_2020/pc_port/test_pc_acpi.c -o /tmp/pc-acpi-tests && /tmp/pc-acpi-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/pc_acpi.c archive/pc_boot_harness/test_pc_acpi.c -o /tmp/pc-acpi-tests && /tmp/pc-acpi-tests
       - name: Compile ACPI parser for 32-bit freestanding target
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_acpi.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_acpi.c
       - name: Test x86 page-table builder
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/pc_paging.c xbox_leak_may_2020/pc_port/test_pc_paging.c -o /tmp/pc-paging-tests && /tmp/pc-paging-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/pc_paging.c archive/pc_boot_harness/test_pc_paging.c -o /tmp/pc-paging-tests && /tmp/pc-paging-tests
       - name: Test physical page allocator
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/pc_physmem.c xbox_leak_may_2020/pc_port/test_pc_physmem.c -o /tmp/pc-physmem-tests && /tmp/pc-physmem-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/pc_physmem.c archive/pc_boot_harness/test_pc_physmem.c -o /tmp/pc-physmem-tests && /tmp/pc-physmem-tests
       - name: Compile freestanding physical page allocator
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_physmem.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_physmem.c
       - name: Test PC HAL and NV2A bridge contracts
         run: >-
-          gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port
-          xbox_leak_may_2020/pc_port/pc_hal_contract.c
-          xbox_leak_may_2020/pc_port/nv2a_pc_bridge.c
-          xbox_leak_may_2020/pc_port/test_contracts.c
+          gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness
+          archive/pc_boot_harness/pc_hal_contract.c
+          archive/pc_boot_harness/nv2a_pc_bridge.c
+          archive/pc_boot_harness/test_contracts.c
           -o /tmp/pc-port-contract-tests && /tmp/pc-port-contract-tests
       - name: Test NV2A shared-memory transport bounds
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/nv2a_transport.c xbox_leak_may_2020/pc_port/test_nv2a_transport.c -o /tmp/nv2a-transport-tests && /tmp/nv2a-transport-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/nv2a_transport.c archive/pc_boot_harness/test_nv2a_transport.c -o /tmp/nv2a-transport-tests && /tmp/nv2a-transport-tests
       - name: Test NV2A shared-ring dispatcher
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/nv2a_transport.c xbox_leak_may_2020/pc_port/nv2a_dispatch.c xbox_leak_may_2020/pc_port/test_nv2a_dispatch.c -o /tmp/nv2a-dispatch-tests && /tmp/nv2a-dispatch-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/nv2a_transport.c archive/pc_boot_harness/nv2a_dispatch.c archive/pc_boot_harness/test_nv2a_dispatch.c -o /tmp/nv2a-dispatch-tests && /tmp/nv2a-dispatch-tests
       - name: Validate existing NV2A bridge ABI layout
-        run: gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only xbox_leak_may_2020/pc_port/test_nv2a_abi.c
+        run: gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only archive/pc_boot_harness/test_nv2a_abi.c
       - name: Validate PC platform hypercall ABI
-        run: gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only xbox_leak_may_2020/pc_port/test_platform_abi.c
+        run: gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only archive/pc_boot_harness/test_platform_abi.c
       - name: Test Linux i915 to PC HAL compatibility shim
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/pc_hal_contract.c xbox_leak_may_2020/pc_port/i915_winhal_compat.c xbox_leak_may_2020/pc_port/test_i915_winhal_compat.c -o /tmp/i915-winhal-shim-tests && /tmp/i915-winhal-shim-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/pc_hal_contract.c archive/pc_boot_harness/i915_winhal_compat.c archive/pc_boot_harness/test_i915_winhal_compat.c -o /tmp/i915-winhal-shim-tests && /tmp/i915-winhal-shim-tests
       - name: Compile i915 compatibility shim for freestanding x86
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/i915_winhal_compat.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/i915_winhal_compat.c
       - name: Test built-in Intel driver startup through PC HAL
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/pc_hal_contract.c xbox_leak_may_2020/pc_port/i915_winhal_compat.c xbox_leak_may_2020/pc_port/pc_pci.c xbox_leak_may_2020/pc_port/pc_intel_gpu.c xbox_leak_may_2020/pc_port/pc_intel_driver.c xbox_leak_may_2020/pc_port/test_pc_intel_driver.c -o /tmp/pc-intel-driver-tests && /tmp/pc-intel-driver-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/pc_hal_contract.c archive/pc_boot_harness/i915_winhal_compat.c archive/pc_boot_harness/pc_pci.c archive/pc_boot_harness/pc_intel_gpu.c archive/pc_boot_harness/pc_intel_driver.c archive/pc_boot_harness/test_pc_intel_driver.c -o /tmp/pc-intel-driver-tests && /tmp/pc-intel-driver-tests
       - name: Compile built-in Intel driver for freestanding x86
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_intel_driver.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_intel_driver.c
       - name: Install toolchain and emulator
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-multilib g++-multilib grub-common grub-pc-bin xorriso mtools qemu-system-x86
       - name: Compile freestanding XboxRuntime XBE parser for 32-bit target
-        run: g++ -m32 -std=c++17 -ffreestanding -fno-exceptions -fno-rtti -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/xbe_format.cpp
+        run: g++ -m32 -std=c++17 -ffreestanding -fno-exceptions -fno-rtti -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/xbe_format.cpp
       - name: Test 32-bit x86 page-table builder
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/pc_paging.c xbox_leak_may_2020/pc_port/test_pc_paging.c -o /tmp/pc-paging-tests && /tmp/pc-paging-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/pc_paging.c archive/pc_boot_harness/test_pc_paging.c -o /tmp/pc-paging-tests && /tmp/pc-paging-tests
       - name: Compile freestanding 32-bit page-table builder
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_paging.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_paging.c
       - name: Test native PC Xbox kernel PE32 validator
-        run: gcc -std=c11 -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port xbox_leak_may_2020/pc_port/xbox_pc_boot.c xbox_leak_may_2020/pc_port/test_xbox_pc_boot.c -o /tmp/xbox-pc-boot-tests && /tmp/xbox-pc-boot-tests
+        run: gcc -std=c11 -Wall -Wextra -Werror -Iarchive/pc_boot_harness archive/pc_boot_harness/xbox_pc_boot.c archive/pc_boot_harness/test_xbox_pc_boot.c -o /tmp/xbox-pc-boot-tests && /tmp/xbox-pc-boot-tests
       - name: Compile native PC Xbox kernel module validator
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/xbox_pc_boot.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/xbox_pc_boot.c
       - name: Compile flat GDT implementation
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_gdt.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_gdt.c
       - name: Assemble exception entry stubs
-        run: gcc -m32 -ffreestanding -fno-pie -Wall -Wextra -Werror -c xbox_leak_may_2020/pc_port/exception_stubs.S -o /tmp/exception_stubs.o
+        run: gcc -m32 -ffreestanding -fno-pie -Wall -Wextra -Werror -c archive/pc_boot_harness/exception_stubs.S -o /tmp/exception_stubs.o
       - name: Compile PIT IRQ implementation
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_irq.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_irq.c
       - name: Assemble IRQ entry stubs
-        run: gcc -m32 -ffreestanding -fno-pie -Wall -Wextra -Werror -c xbox_leak_may_2020/pc_port/irq_stubs.S -o /tmp/irq_stubs.o
+        run: gcc -m32 -ffreestanding -fno-pie -Wall -Wextra -Werror -c archive/pc_boot_harness/irq_stubs.S -o /tmp/irq_stubs.o
       - name: Compile PC exception IDT C implementation
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_idt.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_idt.c
       - name: Compile native bare-metal PC HAL primitives
-        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_hal_native.c
+        run: gcc -m32 -std=c11 -ffreestanding -fno-builtin -Wall -Wextra -Werror -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_hal_native.c
       - name: Compile PC guest HAL VMCALL adapter
-        run: gcc -m32 -std=c11 -Wall -Wextra -Werror -DPC_COMPAT_GUEST -Ixbox_leak_may_2020/pc_port -fsyntax-only xbox_leak_may_2020/pc_port/pc_hal_guest.c
+        run: gcc -m32 -std=c11 -Wall -Wextra -Werror -DPC_COMPAT_GUEST -Iarchive/pc_boot_harness -fsyntax-only archive/pc_boot_harness/pc_hal_guest.c
       - name: Build standalone 32-bit harness
-        working-directory: xbox_leak_may_2020/pc_port
+        working-directory: archive/pc_boot_harness
         run: make CROSS= pc-harness.elf iso
       - name: Validate Multiboot header
-        working-directory: xbox_leak_may_2020/pc_port
+        working-directory: archive/pc_boot_harness
         run: grub-file --is-x86-multiboot pc-harness.elf
       - name: Boot the generated ISO in QEMU and verify serial diagnostics
-        working-directory: xbox_leak_may_2020/pc_port
+        working-directory: archive/pc_boot_harness
         shell: bash
         run: |
           test -s pc-port-harness.iso
@@ -147,6 +147,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pc-port-harness-iso
-          path: xbox_leak_may_2020/pc_port/pc-port-harness.iso
+          path: archive/pc_boot_harness/pc-port-harness.iso
           if-no-files-found: error
           retention-days: 14
