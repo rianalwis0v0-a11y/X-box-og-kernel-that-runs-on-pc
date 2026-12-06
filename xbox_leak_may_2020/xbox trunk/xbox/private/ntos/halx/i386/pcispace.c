@@ -269,6 +269,9 @@ const PHAL_PCISPACE_ACCESS_ROUTINE HalpPCISpaceWriters[] = {
 // Matrix of indexes into the above read and write routine arrays in order to
 // access a given byte offset and transfer length.
 //
+/* Serialize mechanism #1 address/data transactions across processors. */
+static volatile LONG HalpPCISpaceLock = 0;
+
 const UCHAR HalpPCISpaceAccessMatrix[4][4] = {
     {0, 1, 2, 2},
     {1, 1, 1, 1},
@@ -352,6 +355,17 @@ Return Value:
         cli
     }
 
+    /*
+     * CLI prevents same-processor interrupt re-entry, but does not serialize
+     * CF8/CFC accesses from another processor. Protect the entire address/data
+     * transaction because the two ports are shared global PCI state.
+     */
+    while (InterlockedExchange(&HalpPCISpaceLock, 1) != 0) {
+        __asm {
+            pause
+        }
+    }
+
 #if DBG
     //
     // If we're writing out to PCI space, then assert that there's a device
@@ -391,6 +405,8 @@ Return Value:
     // Restore only the IF bit changed above. Do not enable interrupts if
     // the caller entered with IF clear.
     //
+
+    InterlockedExchange(&HalpPCISpaceLock, 0);
 
     if (OldEFlags & 0x00000200) {
         _enable();
