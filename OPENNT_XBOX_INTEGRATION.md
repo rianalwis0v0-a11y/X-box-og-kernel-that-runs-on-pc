@@ -18,7 +18,7 @@ This branch pins OpenNT beside the original Xbox kernel source so the hardware l
 
 `integration/opennt_xbox_headers.h` is the first integration artifact. It selects the Xbox kernel headers (`ntos.h` and Xbox private HAL `halp.h`) for an imported OpenNT HAL translation unit. The Xbox include directories must precede OpenNT's include directories.
 
-This shim establishes which declarations/layouts the port must target; it does **not** make OpenNT code automatically ABI-compatible. Do not include OpenNT's private `halp.h` after the shim. OpenNT HAL source files still require per-file adaptation where they reference OpenNT-only structures, fields, routines, or initialization contracts.
+This shim establishes which declarations/layouts the port must target; it also selects `PC_COMPAT_NATIVE`, the existing native-PC branch in Xbox `xxhal.c`, and rejects simultaneous `PC_COMPAT_GUEST`. Force-include it in imported OpenNT HAL translation units and place the Xbox include directories first. It does **not** make OpenNT code automatically ABI-compatible. Do not include OpenNT's private `halp.h` after the shim. OpenNT HAL source files still require per-file adaptation where they reference OpenNT-only structures, fields, routines, or initialization contracts.
 
 ## HAL source audit (verified)
 
@@ -49,4 +49,4 @@ These are related NT x86 HALs, but **not a safe drop-in replacement yet**:
 
 ## Status
 
-OpenNT is pinned as a Git submodule on this integration branch, and an Xbox-header selection shim has been added. No OpenNT HAL translation unit has yet been ported/linked, no `xboxkrnl.exe` has been produced, and no combined kernel has been boot-tested.
+OpenNT is pinned as a Git submodule on this integration branch. The Xbox-header shim now selects the Xbox declarations and the existing native-PC HAL initialization branch. This is a compatibility boundary, not a completed port: no imported OpenNT HAL translation unit has yet been compiled against it, no `xboxkrnl.exe` has been produced, and no combined kernel has been boot-tested.
