@@ -1,0 +1,37 @@
+!IF 0
+PC-native HAL source profile.
+
+Build this profile instead of the Xbox sources file when targeting a standard
+32-bit PC. It deliberately excludes MCPX/SMC/SMBus/SCI/SuperIO-specific modules.
+The selected files retain the Xbox HAL's NT ABI and reuse its x86 PIC, CMOS,
+PIT, interrupt dispatch, and PCI mechanism #1 implementations.
+!ENDIF
+
+MAJORCOMP=ntos
+MINORCOMP=halx
+
+TARGETNAME=halx
+TARGETPATH=$(BASEDIR)\private\ntos\obj
+TARGETTYPE=LIBRARY
+
+INCLUDES=..;$(BASEDIR)\private\ntos\inc;..\ke;..\mmx;$(BASEDIR)\private\inc
+
+MSC_WARNING_LEVEL=/W3 /WX
+C_DEFINES=$(C_DEFINES) -D_NTSYSTEM_ -DPC_COMPAT_NATIVE
+
+SOURCES=
+
+i386_SOURCES=i386\ixclock.asm  \
+             i386\ixcmos.asm   \
+             i386\ixirql.asm   \
+             i386\ixnmi.c      \
+             i386\ixprofil.asm \
+             i386\ixsysbus.c   \
+             i386\ixreboot.c   \
+             i386\ixstall.asm  \
+             i386\ixswint.asm  \
+             i386\ixsysint.asm \
+             i386\pcisetup.c   \
+             i386\pcispace.c   \
+             i386\xxhal.c      \
+             i386\xxioacc.asm
