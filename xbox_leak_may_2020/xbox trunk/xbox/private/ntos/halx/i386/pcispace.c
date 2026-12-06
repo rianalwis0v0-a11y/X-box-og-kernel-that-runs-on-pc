@@ -272,6 +272,41 @@ const PHAL_PCISPACE_ACCESS_ROUTINE HalpPCISpaceWriters[] = {
 /* Serialize mechanism #1 address/data transactions across processors. */
 static volatile LONG HalpPCISpaceLock = 0;
 
+/*
+ * XCHG with a memory operand is implicitly locked on IA-32. Keep this local
+ * to the HAL so the PCI access path does not depend on an executive helper
+ * being available during early initialization.
+ */
+static VOID
+HalpAcquirePCISpaceLock(VOID)
+{
+    LONG OldValue;
+
+    do {
+        __asm {
+            mov     eax, 1
+            mov     ecx, OFFSET HalpPCISpaceLock
+            xchg    eax, [ecx]
+            mov     OldValue, eax
+        }
+        if (OldValue != 0) {
+            __asm {
+                pause
+            }
+        }
+    } while (OldValue != 0);
+}
+
+static VOID
+HalpReleasePCISpaceLock(VOID)
+{
+    __asm {
+        xor     eax, eax
+        mov     ecx, OFFSET HalpPCISpaceLock
+        xchg    eax, [ecx]
+    }
+}
+
 const UCHAR HalpPCISpaceAccessMatrix[4][4] = {
     {0, 1, 2, 2},
     {1, 1, 1, 1},
@@ -360,11 +395,7 @@ Return Value:
      * CF8/CFC accesses from another processor. Protect the entire address/data
      * transaction because the two ports are shared global PCI state.
      */
-    while (InterlockedExchange(&HalpPCISpaceLock, 1) != 0) {
-        __asm {
-            pause
-        }
-    }
+    HalpAcquirePCISpaceLock();
 
 #if DBG
     //
@@ -406,7 +437,7 @@ Return Value:
     // the caller entered with IF clear.
     //
 
-    InterlockedExchange(&HalpPCISpaceLock, 0);
+    HalpReleasePCISpaceLock();
 
     if (OldEFlags & 0x00000200) {
         _enable();
